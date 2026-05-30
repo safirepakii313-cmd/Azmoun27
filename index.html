@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>رالی صفویه آنلاین</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#070914;color:#fff;overflow:hidden;touch-action:none}
+.screen{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(160deg,rgba(9,9,30,.96),rgba(42,17,73,.96))}
+.hidden{display:none!important}
+.card{width:min(470px,100%);padding:24px;border-radius:24px;text-align:center;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 70px rgba(0,0,0,.45);backdrop-filter:blur(14px)}
+h1{margin:0 0 12px;font-size:clamp(28px,8vw,44px)}
+p{line-height:1.9;opacity:.86}
+input,button{width:100%;border:0;border-radius:16px;padding:15px;margin-top:12px;font-size:17px;font-family:inherit}
+input{background:rgba(255,255,255,.92);color:#111;text-align:center}
+button{color:#fff;font-weight:bold;cursor:pointer;background:linear-gradient(90deg,#ffb703,#fb5607,#ff006e);box-shadow:0 10px 30px rgba(255,94,0,.35)}
+.reset-btn{background:linear-gradient(90deg,#6a040f,#d00000)!important}
+#game{position:fixed;inset:0;overflow:hidden;transition:background .6s}
+#game.road-1{background:linear-gradient(90deg,transparent 0 33%,rgba(255,255,255,.10) 33% 34%,transparent 34% 66%,rgba(255,255,255,.10) 66% 67%,transparent 67%),linear-gradient(#181818,#080808)}
+#game.road-2{background:linear-gradient(90deg,transparent 0 33%,rgba(0,245,212,.20) 33% 34%,transparent 34% 66%,rgba(0,245,212,.20) 66% 67%,transparent 67%),linear-gradient(#082032,#050816)}
+#game.road-3{background:linear-gradient(90deg,transparent 0 33%,rgba(255,183,3,.22) 33% 34%,transparent 34% 66%,rgba(255,183,3,.22) 66% 67%,transparent 67%),linear-gradient(#3a1c00,#090601)}
+#game.road-4{background:linear-gradient(90deg,transparent 0 33%,rgba(255,0,110,.24) 33% 34%,transparent 34% 66%,rgba(255,0,110,.24) 66% 67%,transparent 67%),linear-gradient(#240046,#070014)}
+#game.road-5{background:linear-gradient(90deg,transparent 0 33%,rgba(138,255,0,.22) 33% 34%,transparent 34% 66%,rgba(138,255,0,.22) 66% 67%,transparent 67%),linear-gradient(#123000,#030900)}
+.road-line{position:absolute;left:50%;width:7px;height:80px;border-radius:10px;background:rgba(255,255,255,.65);transform:translateX(-50%);animation:roadMove .8s linear infinite}
+body.paused .road-line{animation-play-state:paused}
+@keyframes roadMove{from{top:-100px}to{top:110%}}
+#hud{position:fixed;top:10px;left:10px;right:10px;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hud-box{padding:9px 5px;text-align:center;font-size:clamp(11px,3vw,14px);border-radius:14px;background:rgba(0,0,0,.46);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px)}
+.badge{color:#ffb703;font-weight:bold}
+#car,#enemyCar{position:absolute;width:clamp(58px,17vw,86px);height:clamp(95px,25vw,128px);transform:translateX(-50%);border-radius:22px 22px 12px 12px;z-index:5;transition:left .16s ease}
+#car{bottom:28px;left:50%;background:linear-gradient(180deg,#00f5d4,#00bbf9 48%,#4361ee);box-shadow:0 0 35px rgba(0,245,212,.45)}
+#enemyCar{top:76px;left:50%;display:none;background:linear-gradient(180deg,#ff006e,#d90429 55%,#540b0e);box-shadow:0 0 38px rgba(255,0,110,.55)}
+#enemyCar.show{display:block}
+#car::before,#enemyCar::before{content:"";position:absolute;top:16px;left:14%;width:72%;height:28%;border-radius:14px;background:rgba(255,255,255,.72)}
+#car::after,#enemyCar::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(42px,13vw,66px)}
+#car::after{content:"🚗"}
+#enemyCar::after{content:"🚓"}
+.obstacle{position:absolute;width:clamp(42px,11vw,60px);height:clamp(42px,11vw,60px);border-radius:16px;background:linear-gradient(135deg,#d90429,#ffb703);box-shadow:0 0 25px rgba(255,183,3,.45);z-index:4;display:flex;align-items:center;justify-content:center;font-size:22px;transform:translateX(-50%)}
+.obstacle::before{content:"⚠️"}
+.bullet{position:absolute;width:clamp(13px,3.5vw,20px);height:clamp(28px,8vw,42px);border-radius:999px;background:linear-gradient(180deg,#fff,#ffb703,#fb5607);box-shadow:0 0 18px rgba(255,183,3,.9);z-index:6;transform:translateX(-50%)}
+#bossText{position:fixed;top:82px;left:50%;transform:translateX(-50%);z-index:12;display:none;max-width:calc(100% - 20px);padding:10px 14px;border-radius:16px;text-align:center;font-weight:bold;font-size:13px;background:rgba(157,2,8,.88);border:1px solid rgba(255,255,255,.2)}
+#bossText.show{display:block}
+#quizBox{position:fixed;left:50%;top:50%;width:min(520px,calc(100% - 24px));z-index:30;padding:18px;border-radius:24px;background:rgba(12,10,28,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 70px rgba(0,0,0,.5);transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;transition:.35s}
+#quizBox.show{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+#question{margin-bottom:10px;font-weight:bold;line-height:1.8;text-align:center}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.answer{padding:11px;border-radius:14px;text-align:center;font-size:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.13)}
+.answer:active{transform:scale(.96)}
+#answerStatus{min-height:26px;margin-top:14px;text-align:center;font-size:18px;font-weight:bold}
+#controls{position:fixed;bottom:18px;left:0;right:0;z-index:15;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}
+.ctrl{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);pointer-events:auto;backdrop-filter:blur(8px)}
+#scoreboard{margin-top:12px;background:rgba(0,0,0,.25);border-radius:16px;padding:8px;border:1px solid rgba(255,255,255,.12)}
+.score-row{display:grid;grid-template-columns:46px 1fr 64px 64px;gap:5px;align-items:center;padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px}
+.score-row:last-child{border-bottom:0}
+.score-head{color:#ffb703;font-weight:bold;background:rgba(255,255,255,.07);border-radius:10px}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen" class="screen">
+  <div class="card">
+    <div style="margin-bottom:14px;font-size:14px;opacity:.82;line-height:2">
+      طراح بازی: علیرضا سرمستی<br>
+      (دبیر مطالعات مدرسه عیسی عزیزی)
+    </div>
+    <h1>خوش اومدی</h1>
+    <p>لطفا اسمت رو وارد کن</p>
+    <input id="playerName" placeholder="اسم شما" maxlength="16">
+    <button onclick="startGame()">شروع بازی</button>
+  </div>
+</div>
+
+<div id="endScreen" class="screen hidden">
+  <div class="card">
+    <h1 id="endTitle">پایان بازی</h1>
+    <p id="endText"></p>
+
+    <h3>🏆 لیدربورد آنلاین</h3>
+    <div id="scoreboard">در حال دریافت امتیازها...</div>
+
+    <button onclick="location.reload()">دوباره بازی کن</button>
+
+    <input id="secretReset" placeholder="کد امنیتی پاک کردن لیدربورد">
+    <button class="reset-btn" onclick="clearLeaderboard()">پاک کردن لیدربورد</button>
+  </div>
+</div>
+
+<div id="game" class="road-1">
+  <div id="hud">
+    <div class="hud-box">بازیکن<br><span id="nameHud" class="badge">---</span></div>
+    <div class="hud-box">امتیاز<br><span id="scoreHud" class="badge">0</span></div>
+    <div class="hud-box">جان<br><span id="lifeHud" class="badge">3</span></div>
+    <div class="hud-box">سؤال<br><span id="qHud" class="badge">0/20</span></div>
+  </div>
+
+  <div id="bossText">🚨 مرحله نهایی! ماشین دشمن تیر می‌زنه؛ جاخالی بده!</div>
+  <div id="enemyCar"></div>
+  <div id="car"></div>
+
+  <div id="controls">
+    <div class="ctrl" id="rightBtn"></div>
+    <div class="ctrl" id="leftBtn"></div>
+  </div>
+</div>
+
+<div id="quizBox">
+  <div id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div id="answerStatus"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyDxsmBeNlx8jSRge3dki8eK2kNboEVduwQ",
+  authDomain:"pouywe-fb442.firebaseapp.com",
+  databaseURL:"https://pouywe-fb442-default-rtdb.firebaseio.com",
+  projectId:"pouywe-fb442",
+  storageBucket:"pouywe-fb442.firebasestorage.app",
+  messagingSenderId:"660228023262",
+  appId:"1:660228023262:web:fb85b375ec181ae10cf34f"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+
+const questions=[
+{q:'فرهنگ به طور کلی به چه معناست؟',a:['نوع حکومت','شیوه زندگی یک جامعه','اقتصاد کشور','قوانین مدرسه'],c:1},
+{q:'کدام مورد جزو بخش‌های فرهنگ است؟',a:['ارزش‌ها','وزن','قد','آب‌وهوا'],c:0},
+{q:'نمادها در فرهنگ چه کاری انجام می‌دهند؟',a:['انتقال معنا','تولید غذا','ساخت خانه','درمان بیماری'],c:0},
+{q:'کدام عامل می‌تواند باعث تغییر فرهنگ شود؟',a:['فناوری','خواب','قد انسان','رنگ چشم'],c:0},
+{q:'هویت یعنی چه؟',a:['میزان ثروت','ویژگی‌هایی که ما را از دیگران متمایز می‌کند','نوع لباس','محل تولد'],c:1},
+{q:'کدام مورد جزو هویت فردی است؟',a:['سن','زبان فارسی','قانون اساسی','پرچم کشور'],c:0},
+{q:'یکی از مهم‌ترین ارکان هویت ایرانیان چیست؟',a:['فوتبال','دین اسلام','موسیقی پاپ','تلفن همراه'],c:1},
+{q:'زبان فارسی چه نقشی دارد؟',a:['ایجاد اختلاف','پیوند بین اقوام ایرانی','تغییر آب‌وهوا','افزایش جمعیت'],c:1},
+{q:'خانواده با چه چیزی آغاز می‌شود؟',a:['دوستی','ازدواج','سفر','تحصیل'],c:1},
+{q:'مهم‌ترین منبع تأمین نیازهای عاطفی افراد چیست؟',a:['مدرسه','خانواده','بازار','ورزشگاه'],c:1},
+{q:'اولین قدم برای داشتن خانواده سالم چیست؟',a:['خرید خانه','انتخاب همسر مناسب','سفر','داشتن ماشین'],c:1},
+{q:'کدام ویژگی برای تشکیل زندگی پایدار مهم‌تر است؟',a:['شهرت','ایمان و اعتقادات دینی','مدل گوشی','تعداد فالوور'],c:1},
+{q:'همکاری زن و مرد در خانه باعث چه چیزی می‌شود؟',a:['خستگی','آرامش و صمیمیت','دعوا','بی‌نظمی'],c:1},
+{q:'برای حل اختلافات خانوادگی بهتر است از چه چیزی استفاده کنیم؟',a:['قهر','گفت‌وگوی صمیمانه','بی‌احترامی','سکوت کامل'],c:1},
+{q:'صله رحم چه اثری دارد؟',a:['ضعیف شدن خانواده','تقویت پیوندهای خانوادگی','افزایش اختلاف','کاهش احترام'],c:1},
+{q:'اگر دو نفر فقط به ظاهر اهمیت بدهند، ممکن است در زمان سختی چه اتفاقی بیفتد؟',a:['رابطه قوی‌تر شود','سریع دچار مشکل شوند','هیچ تغییری نکند','معروف شوند'],c:1},
+{q:'کدام رفتار نشانه احترام در خانواده است؟',a:['داد زدن','صبر و ادب','تمسخر','بی‌توجهی'],c:1},
+{q:'کدام مورد بیشتر به هویت اجتماعی مربوط است؟',a:['نقش ما در جامعه','رنگ مو','قد','سن'],c:0},
+{q:'چرا افراد باایمان معمولاً قابل اعتمادترند؟',a:['چون معروف‌ترند','چون مسئولیت‌پذیرتر و باوجدان‌ترند','چون پول بیشتری دارند','چون بیشتر سفر می‌روند'],c:1},
+{q:'معنی صله رحم چیست؟',a:['قطع ارتباط با فامیل','احترام و ارتباط با خویشاوندان','سفر رفتن','کمک مالی به مدرسه'],c:1}
+];
+
+let player='',score=0,lives=3,qIndex=0,lane=1,running=false,quizOpen=false,bossMode=false,speedBoost=1,roadLevel=1,enemyLane=1,ended=false;
+const lanes=[25,50,75];
+
+const car=document.getElementById('car');
+const game=document.getElementById('game');
+const enemy=document.getElementById('enemyCar');
+const leftBtn=document.getElementById('leftBtn');
+const rightBtn=document.getElementById('rightBtn');
+
+let obstacleTimer,quizTimer,gameLoop,bulletTimer,survivalTimer,enemyMoveTimer,audioCtx,musicTimer,startTouchX=null;
+
+function cleanText(t){
+  return String(t||'').replace(/[<>\/\\{}[\]$#]/g,'').trim().slice(0,16);
+}
+
+function startGame(){
+  player=cleanText(document.getElementById('playerName').value)||'راننده';
+  document.getElementById('nameHud').textContent=player;
+  document.getElementById('startScreen').classList.add('hidden');
+  running=true;
+  ended=false;
+  car.style.left=lanes[lane]+'%';
+  try{startBuiltInMusic()}catch(e){}
+  makeRoadLines();
+  obstacleTimer=setInterval(spawnObstacle,1250);
+  quizTimer=setInterval(showQuestion,15000);
+  gameLoop=setInterval(updateGame,20);
+}
+
+function makeRoadLines(){
+  document.querySelectorAll('.road-line').forEach(x=>x.remove());
+  for(let i=0;i<8;i++){
+    const line=document.createElement('div');
+    line.className='road-line';
+    line.style.animationDelay=`${i*.12}s`;
+    game.appendChild(line);
+  }
+}
+
+function moveCar(dir){
+  if(!running||quizOpen)return;
+  lane=Math.max(0,Math.min(2,lane+dir));
+  car.style.left=lanes[lane]+'%';
+}
+
+leftBtn.addEventListener('touchstart',e=>{e.preventDefault();moveCar(-1)});
+rightBtn.addEventListener('touchstart',e=>{e.preventDefault();moveCar(1)});
+leftBtn.onclick=()=>moveCar(-1);
+rightBtn.onclick=()=>moveCar(1);
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')moveCar(-1);
+  if(e.key==='ArrowRight')moveCar(1);
+
+  const resetInput=document.getElementById('secretReset');
+  if(resetInput&&document.activeElement===resetInput&&e.key==='Enter'){
+    clearLeaderboard();
+  }
+});
+
+document.addEventListener('touchstart',e=>startTouchX=e.touches[0].clientX);
+document.addEventListener('touchend',e=>{
+  if(startTouchX===null)return;
+  const dx=e.changedTouches[0].clientX-startTouchX;
+  if(Math.abs(dx)>35)moveCar(dx>0?1:-1);
+  startTouchX=null;
+});
+
+function spawnObstacle(){
+  if(!running||quizOpen||bossMode)return;
+  const o=document.createElement('div');
+  o.className='obstacle';
+  const l=Math.floor(Math.random()*3);
+  o.style.left=lanes[l]+'%';
+  o.style.top='-80px';
+  o.dataset.speed=4+Math.random()*3;
+  game.appendChild(o);
+}
+
+function updateGame(){
+  if(!running||ended)return;
+
+  document.querySelectorAll('.obstacle').forEach(o=>{
+    if(quizOpen)return;
+    let t=Number(o.style.top.replace('px',''));
+    t+=Number(o.dataset.speed)*speedBoost;
+    o.style.top=t+'px';
+
+    if(t>innerHeight+100){
+      o.remove();
+      score+=2;
+      updateRoadTheme();
+      updateHud();
+    }
+
+    if(hit(car,o)){
+      o.remove();
+      damagePlayer();
+    }
+  });
+
+  document.querySelectorAll('.bullet').forEach(b=>{
+    let t=Number(b.style.top.replace('px',''));
+    t+=Number(b.dataset.speed);
+    b.style.top=t+'px';
+
+    if(t>innerHeight+80){
+      b.remove();
+      return;
+    }
+
+    if(hit(car,b)){
+      b.remove();
+      damagePlayer();
+    }
+  });
+}
+
+function damagePlayer(){
+  if(ended)return;
+  lives--;
+  if(lives<0)lives=0;
+  navigator.vibrate&&navigator.vibrate(150);
+  updateHud();
+  if(lives<=0)endGame();
+}
+
+function hit(a,b){
+  const r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
+  return !(r1.right<r2.left||r1.left>r2.right||r1.bottom<r2.top||r1.top>r2.bottom);
+}
+
+function showQuestion(){
+  if(!running||bossMode||qIndex>=questions.length||ended)return;
+  quizOpen=true;
+  document.body.classList.add('paused');
+
+  const item=questions[qIndex];
+  document.getElementById('question').textContent=`سؤال ${qIndex+1}: ${item.q}`;
+
+  const answers=document.getElementById('answers');
+  answers.innerHTML='';
+
+  item.a.forEach((txt,i)=>{
+    const d=document.createElement('div');
+    d.className='answer';
+    d.textContent=txt;
+    d.onclick=()=>answerQuestion(i);
+    answers.appendChild(d);
+  });
+
+  document.getElementById('quizBox').classList.add('show');
+}
+
+function answerQuestion(i){
+  if(ended)return;
+
+  const item=questions[qIndex];
+  document.querySelectorAll('.answer').forEach(a=>a.style.pointerEvents='none');
+
+  if(i===item.c){
+    score+=5;
+    speedBoost+=.08;
+    document.getElementById('answerStatus').textContent='✅ جواب درسته';
+  }else{
+    score=Math.max(0,score-5);
+    lives--;
+    if(lives<0)lives=0;
+    document.getElementById('answerStatus').textContent='❌ اشتباهه';
+    navigator.vibrate&&navigator.vibrate(160);
+  }
+
+  setTimeout(()=>{
+    qIndex++;
+    quizOpen=false;
+    document.body.classList.remove('paused');
+    document.getElementById('quizBox').classList.remove('show');
+    document.getElementById('answerStatus').textContent='';
+    updateRoadTheme();
+    updateHud();
+
+    if(lives<=0){
+      endGame();
+    }else if(qIndex>=questions.length){
+      startBossMode();
+    }
+  },900);
+}
+
+function startBossMode(){
+  if(bossMode||ended)return;
+
+  bossMode=true;
+  quizOpen=false;
+  clearInterval(quizTimer);
+  clearInterval(obstacleTimer);
+  document.querySelectorAll('.obstacle').forEach(o=>o.remove());
+
+  enemy.classList.add('show');
+  document.getElementById('bossText').classList.add('show');
+  document.getElementById('qHud').textContent='نهایی';
+
+  bulletTimer=setInterval(spawnBullet,420);
+
+  survivalTimer=setInterval(()=>{
+    if(!running||!bossMode||ended)return;
+    score+=3;
+    speedBoost+=.015;
+    updateRoadTheme();
+    updateHud();
+  },1000);
+
+  enemyMoveTimer=setInterval(()=>{
+    if(!running||!bossMode||ended)return;
+    enemyLane=Math.floor(Math.random()*3);
+    enemy.style.left=lanes[enemyLane]+'%';
+  },520);
+}
+
+function spawnBullet(){
+  if(!running||!bossMode||ended)return;
+
+  const smart=Math.random()<.78;
+  enemyLane=smart?lane:Math.floor(Math.random()*3);
+  enemy.style.left=lanes[enemyLane]+'%';
+
+  makeBullet(enemyLane,8+Math.min(8,speedBoost*1.5)+Math.random()*3);
+
+  if(Math.random()<.55){
+    setTimeout(()=>makeBullet(Math.floor(Math.random()*3),8+Math.random()*5),150);
+  }
+}
+
+function makeBullet(l,s){
+  if(!running||!bossMode||ended)return;
+
+  const b=document.createElement('div');
+  b.className='bullet';
+  b.style.left=lanes[l]+'%';
+  b.style.top='165px';
+  b.dataset.speed=s;
+  game.appendChild(b);
+}
+
+function updateHud(){
+  document.getElementById('scoreHud').textContent=score;
+  document.getElementById('lifeHud').textContent=lives;
+  document.getElementById('qHud').textContent=bossMode?'نهایی':`${qIndex}/20`;
+}
+
+function updateRoadTheme(){
+  const n=Math.min(5,Math.floor(score/50)+1);
+  if(n===roadLevel)return;
+
+  game.classList.remove(`road-${roadLevel}`);
+  roadLevel=n;
+  game.classList.add(`road-${roadLevel}`);
+}
+
+function startBuiltInMusic(){
+  if(audioCtx)return;
+
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(!A)return;
+
+  audioCtx=new A();
+  const master=audioCtx.createGain();
+  master.gain.value=.045;
+  master.connect(audioCtx.destination);
+
+  const notes=[110,146.83,164.81,196,220,196,164.81,146.83];
+  let step=0;
+
+  function tone(f,d,type='sawtooth'){
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;
+    o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.7,audioCtx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+d);
+    o.connect(g);
+    g.connect(master);
+    o.start();
+    o.stop(audioCtx.currentTime+d+.02);
+  }
+
+  musicTimer=setInterval(()=>{
+    const b=notes[step%notes.length];
+    tone(b,.22,'sawtooth');
+    if(step%2===0)tone(b*2,.12,'triangle');
+    if(step%4===0)tone(b*3,.09,'square');
+    step++;
+  },250);
+}
+
+function stopBuiltInMusic(){
+  clearInterval(musicTimer);
+  if(audioCtx){
+    audioCtx.close();
+    audioCtx=null;
+  }
+}
+
+async function saveScoreOnline(){
+  const record={
+    name:player,
+    score:Number(score),
+    questions:Number(qIndex),
+    date:new Date().toLocaleDateString('fa-IR'),
+    time:Date.now()
+  };
+
+  await db.ref('scores').push(record);
+}
+
+async function renderScoreboard(){
+  const board=document.getElementById('scoreboard');
+  board.innerHTML='در حال دریافت امتیازها...';
+
+  try{
+    const snap=await db.ref('scores').orderByChild('score').limitToLast(10).once('value');
+    const scores=[];
+
+    snap.forEach(child=>{
+      scores.push(child.val());
+    });
+
+    scores.sort((a,b)=>(b.score||0)-(a.score||0));
+
+    if(!scores.length){
+      board.innerHTML='<p>هنوز امتیازی ثبت نشده.</p>';
+      return;
+    }
+
+    board.innerHTML=
+      `<div class="score-row score-head">
+        <div>رتبه</div>
+        <div>اسم</div>
+        <div>امتیاز</div>
+        <div>سؤال</div>
+      </div>`+
+      scores.map((s,i)=>`
+        <div class="score-row">
+          <div>${i<5?'👑 ':''}${i+1}</div>
+          <div>${cleanText(s.name)||'بازیکن'}</div>
+          <div>${Number(s.score)||0}</div>
+          <div>${Number(s.questions)||0}/20</div>
+        </div>
+      `).join('');
+
+  }catch(e){
+    board.innerHTML='<p>خطا در دریافت لیدربورد. اینترنت یا Firebase را بررسی کن.</p>';
+  }
+}
+
+async function clearLeaderboard(){
+  const input=document.getElementById('secretReset');
+  const code=input.value.trim();
+
+  if(code!=='313'){
+    input.value='';
+    input.placeholder='کد اشتباه است';
+    navigator.vibrate&&navigator.vibrate(150);
+    return;
+  }
+
+  const ok=confirm('همه امتیازهای لیدربورد پاک شوند؟');
+  if(!ok)return;
+
+  try{
+    await db.ref('scores').remove();
+    input.value='';
+    input.placeholder='لیدربورد پاک شد';
+    renderScoreboard();
+  }catch(e){
+    input.value='';
+    input.placeholder='خطا در پاک کردن';
+  }
+}
+
+async function endGame(){
+  if(ended)return;
+
+  ended=true;
+  running=false;
+
+  stopBuiltInMusic();
+  document.body.classList.remove('paused');
+
+  clearInterval(obstacleTimer);
+  clearInterval(quizTimer);
+  clearInterval(gameLoop);
+  clearInterval(bulletTimer);
+  clearInterval(survivalTimer);
+  clearInterval(enemyMoveTimer);
+
+  document.getElementById('quizBox').classList.remove('show');
+  enemy.classList.remove('show');
+  document.getElementById('bossText').classList.remove('show');
+  document.querySelectorAll('.bullet,.obstacle').forEach(x=>x.remove());
+
+  document.getElementById('endScreen').classList.remove('hidden');
+  document.getElementById('endTitle').textContent=bossMode?'🔥 پایان مرحله نهایی!':'💥 بازی تموم شد!';
+  document.getElementById('endText').innerHTML=
+    `${player} عزیز، امتیاز تو: <b class="badge">${score}</b><br>
+    سؤال‌های پاسخ‌داده‌شده: <b class="badge">${qIndex}/20</b>`;
+
+  try{
+    await saveScoreOnline();
+  }catch(e){
+    document.getElementById('scoreboard').innerHTML='<p>امتیاز ذخیره نشد. اتصال اینترنت یا Firebase را بررسی کن.</p>';
+    return;
+  }
+
+  renderScoreboard();
+}
+</script>
+
+</body>
+</html>
